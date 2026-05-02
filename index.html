@@ -1,0 +1,941 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>仮免学科効果測定 練習</title>
+<style>
+  :root {
+    --bg: #f7f7f8;
+    --panel: #ffffff;
+    --text: #181a1f;
+    --muted: #6b7280;
+    --border: #e4e6eb;
+    --accent: #2563eb;
+    --accent-text: #ffffff;
+    --ok: #16a34a;
+    --ng: #dc2626;
+    --ok-bg: #e8f7ee;
+    --ng-bg: #fdecec;
+    --warn: #b45309;
+    --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
+    --radius: 12px;
+  }
+  [data-theme="dark"] {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --text: #e8eaee;
+    --muted: #9aa3b2;
+    --border: #2a2f3a;
+    --accent: #60a5fa;
+    --accent-text: #0b1020;
+    --ok: #4ade80;
+    --ng: #f87171;
+    --ok-bg: #122a1d;
+    --ng-bg: #2a1414;
+    --warn: #f59e0b;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.4);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Meiryo", system-ui, sans-serif;
+    line-height: 1.7;
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  header h1 {
+    margin: 0; font-size: 16px; font-weight: 700; letter-spacing: .02em;
+    flex: 1; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  header button {
+    background: transparent; color: var(--text);
+    border: 1px solid var(--border);
+    padding: 6px 10px; border-radius: 8px;
+    font-size: 13px; cursor: pointer;
+  }
+  header button:hover { background: var(--bg); }
+  main { max-width: 760px; margin: 0 auto; padding: 16px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+  }
+  h2 { margin: 0 0 10px; font-size: 18px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .row + .row { margin-top: 10px; }
+  label.field {
+    display: flex; flex-direction: column; gap: 4px;
+    font-size: 13px; color: var(--muted);
+    flex: 1 1 200px;
+  }
+  select, input[type="text"], input[type="search"] {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font: inherit;
+    width: 100%;
+  }
+  button.btn {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    padding: 12px 16px;
+    border-radius: 10px;
+    font: inherit;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  button.btn:hover { background: var(--bg); }
+  button.btn.primary {
+    background: var(--accent); color: var(--accent-text); border-color: transparent;
+  }
+  button.btn.primary:hover { filter: brightness(1.05); }
+  button.btn.danger { color: var(--ng); border-color: var(--ng); }
+  button.btn.danger:hover { background: var(--ng-bg); }
+  button.btn.ghost { background: transparent; }
+  button.btn[disabled] { opacity: .5; cursor: not-allowed; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    font-size: 12px; color: var(--muted);
+  }
+
+  /* Quiz */
+  .progress {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; color: var(--muted); margin-bottom: 8px;
+  }
+  .bar { height: 6px; background: var(--bg); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+  .bar > i { display: block; height: 100%; background: var(--accent); width: 0%; transition: width .25s ease; }
+  .qmeta { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .qtext { font-size: 18px; line-height: 1.8; margin: 6px 0 18px; }
+  .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .answers button {
+    padding: 22px 0;
+    font-size: 28px;
+    font-weight: 800;
+    border-radius: 14px;
+    border: 2px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    cursor: pointer;
+    transition: transform .05s ease;
+  }
+  .answers button:hover { background: var(--bg); }
+  .answers button:active { transform: scale(.98); }
+  .answers button.maru { color: var(--ok); }
+  .answers button.batsu { color: var(--ng); }
+  .verdict {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    display: none;
+  }
+  .verdict.show { display: block; }
+  .verdict.ok { background: var(--ok-bg); border-color: var(--ok); }
+  .verdict.ng { background: var(--ng-bg); border-color: var(--ng); }
+  .verdict h3 { margin: 0 0 6px; font-size: 16px; }
+  .verdict .exp { font-size: 14px; line-height: 1.7; }
+  .next-row { margin-top: 14px; display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+
+  /* List */
+  .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .qitem {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    background: var(--panel);
+    scroll-margin-top: 64px;
+  }
+  .qitem header {
+    position: static; background: transparent; border: 0; padding: 0; margin-bottom: 6px;
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  }
+  .qitem .num { font-weight: 700; }
+  .qitem .src { font-size: 12px; color: var(--muted); }
+  .qitem .ans { font-weight: 800; font-size: 18px; }
+  .qitem .ans.maru { color: var(--ok); }
+  .qitem .ans.batsu { color: var(--ng); }
+  .qitem .body { font-size: 15px; }
+  .qitem .exp { font-size: 14px; color: var(--muted); margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border); }
+  .hide-answers .qitem .ans, .hide-answers .qitem .exp { display: none; }
+  .bm-btn {
+    margin-left: auto;
+    background: transparent; border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 999px;
+    cursor: pointer; font-size: 12px; color: var(--muted);
+  }
+  .bm-btn.on { background: #fef3c7; border-color: var(--warn); color: var(--warn); }
+  [data-theme="dark"] .bm-btn.on { background: #3a2f0a; }
+
+  /* Results */
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+  .stat { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+  .stat b { display: block; font-size: 24px; font-weight: 800; }
+  .stat span { font-size: 12px; color: var(--muted); }
+  .history-list { font-size: 13px; color: var(--muted); }
+  .history-list li { margin: 4px 0; }
+
+  .hide { display: none !important; }
+
+  @media (max-width: 480px) {
+    .qtext { font-size: 17px; }
+    .answers button { font-size: 26px; padding: 20px 0; }
+    .stat-grid { grid-template-columns: repeat(3, 1fr); }
+    .filters { grid-template-columns: 1fr; }
+    main { padding: 12px; }
+  }
+
+  @media print {
+    header, .no-print, .bm-btn { display: none !important; }
+    body { background: #fff; color: #000; }
+    .qitem { break-inside: avoid; box-shadow: none; }
+    .card { box-shadow: none; border: 0; padding: 0; }
+  }
+</style>
+</head>
+<body data-theme="light">
+
+<header>
+  <h1>仮免学科効果測定 練習</h1>
+  <button id="themeBtn" type="button" title="テーマ切替">🌓</button>
+</header>
+
+<main>
+
+  <!-- HOME -->
+  <section id="view-home" class="view">
+    <div class="card">
+      <h2>クイズを始める</h2>
+      <div class="row">
+        <label class="field">
+          <span>出題範囲</span>
+          <select id="rangeSel">
+            <option value="all">全150問</option>
+            <option value="1-25">第1〜25問（1.md）</option>
+            <option value="26-50">第26〜50問（2.md）</option>
+            <option value="51-75">第51〜75問（3.md）</option>
+            <option value="76-100">第76〜100問（4.md）</option>
+            <option value="101-125">第101〜125問（5.md）</option>
+            <option value="126-150">第126〜150問（6.md）</option>
+            <option value="wrong">間違えた問題のみ</option>
+            <option value="bookmark">ブックマークから</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>出題数</span>
+          <select id="countSel">
+            <option value="10">10問</option>
+            <option value="25" selected>25問</option>
+            <option value="50">50問</option>
+            <option value="999">全部</option>
+          </select>
+        </label>
+      </div>
+      <div class="row" style="margin-top:14px;">
+        <button id="startBtn" class="btn primary" type="button">スタート</button>
+        <button id="listBtn" class="btn" type="button">全問一覧を見る</button>
+      </div>
+      <p class="muted" style="margin-top:12px;">
+        <span id="wrongCount" class="pill">間違い 0問</span>
+        <span id="bmCount" class="pill">★ 0問</span>
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>履歴 <span class="muted" style="font-size:13px;font-weight:400;">（直近10セッション）</span></h2>
+      <ul id="historyList" class="history-list"><li class="muted">まだ履歴がありません。</li></ul>
+      <div class="row" style="margin-top:10px;">
+        <button id="resetWrongBtn" class="btn ghost" type="button">間違いをリセット</button>
+        <button id="resetBmBtn" class="btn ghost" type="button">★をリセット</button>
+        <button id="resetHistBtn" class="btn ghost" type="button">履歴を消す</button>
+        <button id="resetAllBtn" class="btn danger" type="button">すべてリセット</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="view-quiz" class="view hide">
+    <div class="card">
+      <div class="progress">
+        <span id="progressText">1 / 25　正答率 0%</span>
+        <span id="progressMode" class="pill">通常</span>
+      </div>
+      <div class="bar"><i id="progressBar"></i></div>
+      <div class="qmeta" id="qMeta">　</div>
+      <div class="qtext" id="qText"></div>
+      <div class="answers">
+        <button id="ansMaru" class="maru" type="button" aria-label="まる">◯</button>
+        <button id="ansBatsu" class="batsu" type="button" aria-label="ばつ">✕</button>
+      </div>
+      <div id="verdict" class="verdict">
+        <h3 id="verdictTitle"></h3>
+        <div class="exp" id="verdictExp"></div>
+        <div class="row" style="margin-top:8px;">
+          <button id="bmInQuiz" class="bm-btn" type="button">☆ ブックマーク</button>
+        </div>
+      </div>
+      <div class="next-row">
+        <button id="quitBtn" class="btn ghost" type="button">中断してホームへ</button>
+        <button id="nextBtn" class="btn primary hide" type="button">次へ →</button>
+      </div>
+      <p class="muted" style="margin-top:10px;font-size:12px;">
+        ショートカット: O / 1 / ← で ◯　・　X / 2 / → で ✕　・　Enter / Space で次へ
+      </p>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="view-result" class="view hide">
+    <div class="card">
+      <h2>結果</h2>
+      <div class="stat-grid">
+        <div class="stat"><b id="rCorrect">0</b><span>正解</span></div>
+        <div class="stat"><b id="rRate">0%</b><span>正答率</span></div>
+        <div class="stat"><b id="rTime">0:00</b><span>所要時間</span></div>
+      </div>
+      <div id="rWrongWrap">
+        <h3 style="margin:14px 0 8px;font-size:15px;">間違えた問題（<span id="rWrongN">0</span>）</h3>
+        <div id="rWrongList"></div>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <button id="retryWrongBtn" class="btn primary" type="button">間違いだけもう一度</button>
+        <button id="retrySameBtn" class="btn" type="button">同じ条件で再挑戦</button>
+        <button id="homeBtn" class="btn ghost" type="button">ホームへ戻る</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LIST -->
+  <section id="view-list" class="view hide">
+    <div class="card no-print">
+      <h2>全問一覧</h2>
+      <div class="filters">
+        <label class="field">
+          <span>範囲</span>
+          <select id="listRange">
+            <option value="all">全150問</option>
+            <option value="1-25">第1〜25問</option>
+            <option value="26-50">第26〜50問</option>
+            <option value="51-75">第51〜75問</option>
+            <option value="76-100">第76〜100問</option>
+            <option value="101-125">第101〜125問</option>
+            <option value="126-150">第126〜150問</option>
+            <option value="bookmark">★ ブックマークのみ</option>
+            <option value="wrong">間違えた問題のみ</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>キーワード検索</span>
+          <input id="listSearch" type="search" placeholder="問題文・解説から探す" autocomplete="off">
+        </label>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:14px;">
+          <input id="hideAnsChk" type="checkbox"> 解答・解説を隠す（自己テスト用）
+        </label>
+        <button id="listHomeBtn" class="btn ghost" type="button" style="margin-left:auto;">ホームへ</button>
+        <button id="printBtn" class="btn ghost" type="button">印刷</button>
+      </div>
+      <p id="listCount" class="muted" style="margin-top:8px;"></p>
+    </div>
+    <div id="listBody"></div>
+  </section>
+
+</main>
+
+<script id="qdata" type="application/json">
+[
+{"id":1,"file":"1.md","text":"踏切りを通過しようとする時は、踏切りの直前で一時停止し、窓を開けるなどして自分の目と耳で左右の安全を確かめなければならない。","answer":"◯","explanation":"踏切の通過は「止まる・見る・聞く」が原則です。ただし例外として、信号機のある踏切で「青信号」に従って通過する場合は、一時停止の必要はありません。"},
+{"id":2,"file":"1.md","text":"道路の中央線から左側の部分が工事中で通行できない時は、右側部分にはみ出して通行することができる。","answer":"◯","explanation":"車は原則として道路の左側を通行しなければなりませんが、道路工事などで左側を通行できない場合などは、例外として右側部分にはみ出して通行できます。"},
+{"id":3,"file":"1.md","text":"右左折などの行為が終わった時、合図を消す時期は行為が終わった約3秒後である。","answer":"✕","explanation":"右左折などの行為が終われば「すぐに」合図を消さなければなりません。合図を出す時期（30m手前や3秒前）とは異なります。"},
+{"id":4,"file":"1.md","text":"左右の見通しが効かない交差点で、信号機の信号が青色の時は、徐行せずそのまま通過してよい。","answer":"◯","explanation":"左右の見通しが効かない交差点は原則徐行ですが、「交通整理が行われている（信号機がある）場合」や「優先道路を通行している場合」は、例外として徐行する必要はありません。"},
+{"id":5,"file":"1.md","text":"一般道路での法定最高速度は、普通自動二輪車も大型自動二輪車も時速60kmである。","answer":"◯","explanation":"標識などの指定がない一般道路の法定速度は、自動車（二輪車含む）はすべて60km/hです。原動機付自転車（原付）は30km/hです。"},
+{"id":6,"file":"1.md","text":"交差点の信号機の信号が黄色に変わった時、安全に停止できる状態であったが、赤になるまでに交差点を通過できれば良いので注意しながら通過した。","answer":"✕","explanation":"黄色信号は「原則止まれ（停止位置から先へ進んではいけない）」です。ただし、安全に停止できない場合のみ、例外として進むことができます。"},
+{"id":7,"file":"1.md","text":"4輪車のシートの背は、ハンドルに両手をかけた時、肘がいっぱいに伸びる状態に合わせると良い。","answer":"✕","explanation":"ハンドルを握ったとき、肘が「少し曲がる（ゆとりがある）」状態になるようシートを合わせます。"},
+{"id":8,"file":"1.md","text":"普通自動車は、緊急自動車に進路を譲る場合や左折する場合、工事などでやむを得ない場合を除き、路線バスなどの専用通行帯を通行してはいけない。","answer":"◯","explanation":"専用通行帯は原則として指定された車（路線バスなど）しか通行できませんが、右左折するためや、緊急自動車への進路譲り、道路工事などの場合は例外として通行できます。"},
+{"id":9,"file":"1.md","text":"運転免許証をなくしたが、警察官に届け出さえすれば免許証の再交付を受けるまでの期間でも車を運転してよい。","answer":"✕","explanation":"警察への紛失届を出していても、免許証を携帯していなければ「免許証不携帯」の違反となります。再交付を受けて手元に免許証が戻ってから運転しなければなりません。"},
+{"id":10,"file":"1.md","text":"自動運行装置を使って運転している時は、運転者は多少なら居眠りしても良い。","answer":"✕","explanation":"どのような運転状況であっても、居眠り運転は禁止されています。"},
+{"id":11,"file":"1.md","text":"この標識（赤枠の丸に斜め線の標識）は「車両進入禁止」の標識である。","answer":"✕","explanation":"白地に赤の斜め線が入った標識は「車両通行止め」です。「車両進入禁止」は、赤地に白の横棒が入った標識（いわゆる一方通行の出口などにある標識）です。"},
+{"id":12,"file":"1.md","text":"右折や左折をしようとする時の合図の時期は、約30m手前である。","answer":"◯","explanation":"右折、左折、転回の合図の時期は「その行為をしようとする地点の約30m手前」です。"},
+{"id":13,"file":"1.md","text":"シートベルトは、交通事故の時被害を軽減するための効果がある。","answer":"◯","explanation":"シートベルトは乗員の体が投げ出されたり、車内の部品に激突したりするのを防ぎ、被害を軽減する効果があります。"},
+{"id":14,"file":"1.md","text":"黄色の線の車両通行帯でも、緊急自動車に進路を譲る場合は黄色の線を越えて進路を変えても良い。","answer":"◯","explanation":"黄色い線の通行帯は原則として進路変更（線を越えること）が禁止されていますが、緊急自動車に進路を譲る場合や、工事などでやむを得ない場合は例外として線を越えることができます。"},
+{"id":15,"file":"1.md","text":"初心者マークや高齢者マークをつけている車に対して、追い越しをしてはならない。","answer":"✕","explanation":"追い越しをすること自体は禁止されていません。禁止されているのは、初心者マーク等の対象車に対する「幅寄せ」や「割り込み」です。"},
+{"id":16,"file":"1.md","text":"空走距離とは、運転者が危険を感じてからブレーキを踏むまでの距離のことを言う。","answer":"✕","explanation":"空走距離は、危険を感じてからブレーキを踏み、「ブレーキが実際に効き始めるまで」の間に車が進む距離です。"},
+{"id":17,"file":"1.md","text":"路線バスなどの専用通行帯のある道路でも、普通自動車は左折する時にはその通行帯を通行することができる。","answer":"◯","explanation":"交差点で左折（または右折）するために道路の端（または中央）に寄る場合などは、例外として専用通行帯を通行することができます。"},
+{"id":18,"file":"1.md","text":"本標識は、規制標識、指示標識、警戒標識、補助標識の4種類である。","answer":"✕","explanation":"本標識の4種類は「規制標識」「指示標識」「警戒標識」「案内標識」です。補助標識は本標識の下に取り付けられる別枠のものです。"},
+{"id":19,"file":"1.md","text":"黄色の灯火の点滅信号は、必ず徐行しなければならない。","answer":"✕","explanation":"黄色の点滅信号は「他の交通に注意して進むことができる」です。徐行（すぐに停止できる速度で進むこと）の義務はありません。"},
+{"id":20,"file":"1.md","text":"前方の信号が赤色の点滅を表示している時、車は他の交通に注意して進むことができる。","answer":"✕","explanation":"赤色の点滅信号は「停止位置で一時停止」し、安全を確認してから進まなければなりません（一時停止の標識と同じ扱いです）。"},
+{"id":21,"file":"1.md","text":"歩行者用道路は歩行者に注意して徐行すればどんな車でも通行できる。","answer":"✕","explanation":"車は原則として通行できません。ただし、沿道に車庫がある車などで「警察署長の許可を受けた車」や「緊急自動車」「郵便車」などに限り、徐行して通行することが認められています。"},
+{"id":22,"file":"1.md","text":"ブレーキは数回に分けて踏むようにすれば、ブレーキ灯が点滅し後続車の合図となって追突事故防止に役立つ。","answer":"◯","explanation":"これをポンピングブレーキと呼び、後続車に減速を知らせる効果があります。"},
+{"id":23,"file":"1.md","text":"仮運転免許は、大型自動車や中型自動車、準中型自動車または普通自動車の免許を受けようとする者は練習のため運転する場合に必要な免許である。","answer":"◯","explanation":"路上で運転の練習や試験を行うために必要な免許です。"},
+{"id":24,"file":"1.md","text":"この標識（黄色い菱形に子供の絵）は、この先に学童園児のための横断歩道があることを示している。","answer":"✕","explanation":"黄色い菱形の標識は警戒標識の「学校、幼稚園、保育所等あり」です。横断歩道があることを示すのは、青色の五角形に人の絵が描かれた指示標識「横断歩道」です。"},
+{"id":25,"file":"1.md","text":"これらの補助標識（「左向きの矢印」と「右向きの矢印」）の意味はそれぞれ同じである。","answer":"✕","explanation":"矢印の向きによって意味が異なります。右向きの矢印（→）は規制の「始まり」、左向きの矢印（←）は規制の「終わり」を示します。"},
+{"id":26,"file":"2.md","text":"普通仮免許を受けたものは、練習のためであれば一般原動機付自転車の運転ができる。","answer":"✕","explanation":"仮免許の段階では原動機付自転車（原付）の運転はできません。普通免許を取得した後は、普通自動車のほかに一般原付や小型特殊自動車も運転できるようになります。"},
+{"id":27,"file":"2.md","text":"前の車が一般原動機付自転車を追い越している時に、それを追い越すと違反になる。","answer":"✕","explanation":"前の車が「原付」を追い越している時にその車を追い越す行為は、二重追い越しの違反にはなりません。ただし、前の車が「自動車」を追い越そうとしている時にその後ろから追い越すと違反になります。"},
+{"id":28,"file":"2.md","text":"急発進、急加速、空ぶかしは、他の人に迷惑をかけるだけでなく余分な燃料を消費し体に有害な排気ガスを多く出すことになる。","answer":"◯","explanation":"環境や周囲への配慮のため、急発進・急加速などの無駄な操作は避けるべきです。"},
+{"id":29,"file":"2.md","text":"停止中の路面電車のそばを通る時に、安全地帯がなく乗り降りする人がいない時で、路面電車との間に1.5m以上の感覚が取れる時は徐行して進むことができる。","answer":"◯","explanation":"原則として路面電車が停止している場合は後方で停止しなければなりませんが、例外として「乗り降りする人がいない」かつ「1.5m以上の安全な間隔が取れる」場合は徐行して通行できます。"},
+{"id":30,"file":"2.md","text":"2輪車でブレーキをかける時は、前後輪のブレーキを同時にかけるようにする。","answer":"◯","explanation":"二輪車のブレーキは、前輪・後輪のブレーキとエンジンブレーキを同時にバランスよくかけるのが基本です。"},
+{"id":31,"file":"2.md","text":"交差する道路が優先道路である時や交差する道路の道幅が広い時は、徐行するとともに交差する道路を通行する車や路面電車の進行を妨げてはいけない。","answer":"◯","explanation":"優先道路や道幅の広い道路を走行している車両の通行が優先されるため、徐行して安全を確かめる必要があります。"},
+{"id":32,"file":"2.md","text":"内輪差とは、車が曲がる時、後輪が前輪より内側を通ることによる前輪と後輪の軌跡の差を言う。","answer":"◯","explanation":"車が曲がるときは、前輪よりも後輪の方が内側を通ります。巻き込み事故に注意が必要です。"},
+{"id":33,"file":"2.md","text":"交差点付近で緊急自動車が近づいてきたので、交差点の片隅に寄って進路を譲った。","answer":"✕","explanation":"交差点付近で緊急自動車が近づいてきた場合は、交差点を避けて道路の「左側に寄って一時停止」しなければなりません。"},
+{"id":34,"file":"2.md","text":"中央線は必ずしも道路の中央にあるとは限らない。","answer":"◯","explanation":"車線数が異なる場合や、時間帯によって中央線の位置が変わる道路など、必ずしも物理的な道路の中央にあるとは限りません。"},
+{"id":35,"file":"2.md","text":"気温が下がり、家の前の道路に水をまくと凍る恐れがあったが、埃が立つのを防ぐために水をまいた。","answer":"✕","explanation":"道路が凍結する恐れがある場合は、スリップ事故の原因となるため水をまいてはいけません。"},
+{"id":36,"file":"2.md","text":"横断歩道の手前で止まっている車があったが、横断している人がいなかったので徐行して通過した。","answer":"✕","explanation":"横断歩道とその手前に停止している車がある場合、その車の前方に出る前に「一時停止」しなければなりません（徐行では不十分です）。"},
+{"id":37,"file":"2.md","text":"優先道路を除いた交差点とその手前から30m以内の場所は、自動車や一般原動機付自転車を追い越すため進路を変えたりその横を通り過ぎたりしてはならない。","answer":"◯","explanation":"優先道路を通行している場合を除き、交差点とその手前30m以内は追い越し禁止場所です。"},
+{"id":38,"file":"2.md","text":"坂道ですれ違う時は、上りの車が下りの車に道を譲ると良い。","answer":"✕","explanation":"坂道では発進が難しい「上りの車」が優先されます。そのため、下りの車が上りの車に道を譲らなければなりません。"},
+{"id":39,"file":"2.md","text":"この標識（青地に赤の斜め線1本）のあるところでは、駐車はできないが停車することができる。","answer":"◯","explanation":"赤の斜め線1本は「駐車禁止」の標識です。駐車はできませんが、停車（人の乗り降りなど）は可能です。バツ印（クロス）の標識は「駐停車禁止」です。"},
+{"id":40,"file":"2.md","text":"この標識（原付の絵の上に右折矢印、それに赤の斜め線）のある交差点で右折しようとする時、一般原動機付自転車は2段階右折をしなければならない。","answer":"✕","explanation":"これは「原動機付自転車の右折方法（二段階）の例外」または「二段階右折禁止」の標識です。この標識がある場合は、小回り右折（自動車と同じ右折）をしなければなりません。"},
+{"id":41,"file":"2.md","text":"この標示（黄色の破線など）は、駐車禁止を示している。","answer":"◯","explanation":"道路の端に引かれた黄色の破線は「駐車禁止」の標示です。黄色の実線は「駐停車禁止」を表します。"},
+{"id":42,"file":"2.md","text":"車の総重量が1500kgの故障車を、ロープやクレーンなどで牽引する時は牽引免許が必要である。","answer":"✕","explanation":"通常は総重量750kgを超える車を牽引する場合に牽引免許が必要ですが、「故障車をロープやクレーンで牽引する場合」は重量に関係なく牽引免許は不要です。"},
+{"id":43,"file":"2.md","text":"歩行者のそばを通る時は必ず徐行しなければならない。","answer":"✕","explanation":"歩行者のそばを通る時は、「安全な間隔をあける」か「徐行する」のどちらかです。安全な間隔が確保できる場合は徐行の義務はありません。"},
+{"id":44,"file":"2.md","text":"横断歩道の手前で止まっている車の側方を通過する時は、その前方に出る前に一時停止しなければならない。","answer":"◯","explanation":"停止車両の死角から歩行者が飛び出してくる可能性があるため、必ず一時停止して安全を確認する必要があります。"},
+{"id":45,"file":"2.md","text":"自動車は一方通行の道路から右折する時は、あらかじめできるだけ道路の中央に寄り交差点の中心のすぐ内側を徐行しながら通行する。","answer":"✕","explanation":"一方通行の道路からの右折は、対向車がいないため、道路の中央ではなく「右端」に寄って右折します。"},
+{"id":46,"file":"2.md","text":"警察官や交通巡視員が信号機の信号と異なった手信号をした時は、信号機の信号が優先する。","answer":"✕","explanation":"警察官の手信号は、信号機の信号よりも優先されます。"},
+{"id":47,"file":"2.md","text":"標識や標示によって横断や転回が禁止されているところでは、同時に後退も禁止されている。","answer":"✕","explanation":"横断禁止や転回（Uターン）禁止の標識があっても、後退（バック）は禁止されていません。安全であれば可能です。"},
+{"id":48,"file":"2.md","text":"この型の標示(道路上の白いひし形マーク)は、前方に交差点があることを示している。","answer":"✕","explanation":"ひし形の標示は「前方に横断歩道または自転車横断帯があること」を示しています。"},
+{"id":49,"file":"2.md","text":"警察官が交差点で両腕を水平に上げる手信号をしている時、身体の正面に並行する車は黄色信号と同じ意味である。","answer":"✕","explanation":"警察官の身体の正面に「平行」する交通（横を通る車）は「青信号」と同じ意味です。正面に向かってくる（または背中側から進む）交通が「赤信号」となります。"},
+{"id":50,"file":"2.md","text":"横断歩道に近づいた時、横断する人がいるかいないか明らかでない時は、横断歩道の手前で停止できるように速度を落として進まなければならない。","answer":"◯","explanation":"横断者がいるか不明な場合は、歩行者がいた時にすぐに止まれるよう、停止できる速度まで落として接近する必要があります。"},
+{"id":51,"file":"3.md","text":"ぬかるみや水たまりのあるところを通行する時は、泥や水をはねて他人に迷惑をかけないようにしなければならない。","answer":"◯","explanation":"歩行者や他の車両に泥水をはねて迷惑をかけないよう、徐行するなど注意して通行する必要があります。"},
+{"id":52,"file":"3.md","text":"追い越しをする時は、少し位は制限速度を超えてもやむを得ない。","answer":"✕","explanation":"追い越しをする場合であっても、指定された最高速度（制限速度）や法定速度を少しでも超えてはいけません。"},
+{"id":53,"file":"3.md","text":"止まっている車の陰からの人の飛び出しに備えるためには、車の屋根や床下など注意深く見ると良い。","answer":"◯","explanation":"駐車車両の陰から人が飛び出してくることを予測し、車の窓越しや床下などを見て足などが見えないか確認することが大切です。"},
+{"id":54,"file":"3.md","text":"標識や標示による規制がない一般道路での自動車の最高速度は時速60kmである。","answer":"◯","explanation":"標識がない場合の一般道路における自動車の法定速度は時速60kmです。（一般原付は時速30kmです）"},
+{"id":55,"file":"3.md","text":"規制標識とは、道路上の危険や注意すべき状況などを前もって道路利用者に知らせて注意を促すものである。","answer":"✕","explanation":"この説明文は「警戒標識（黄色いひし形の標識など）」のものです。規制標識は、特定の交通方法を禁止したり、指定したりするものです（一時停止や通行止めなど）。"},
+{"id":56,"file":"3.md","text":"自宅前の歩道上であれば、植木鉢や盆栽などを置いても良い。","answer":"✕","explanation":"自宅の前であっても、歩道などの道路上に私物を置いて交通の妨げにしてはいけません。"},
+{"id":57,"file":"3.md","text":"車両通行帯のない道路では、自動車と一般原動機付自転車は道路の中央寄りを通行しなければならない。","answer":"✕","explanation":"中央寄りではなく、原則として「道路の左側」を通行しなければなりません（キープレフトの原則）。"},
+{"id":58,"file":"3.md","text":"交差点とその付近は最も交通事故の発生が多い場所であるから、交差点の状況に応じてできる限り安全な速度と方法で通過しなければならない。","answer":"◯","explanation":"交差点は事故が多発する場所なので、周囲の状況をよく見て安全な速度と方法で通行することが求められます。"},
+{"id":59,"file":"3.md","text":"オートマチック車でのクリープ現象とは、ブレーキをしっかり踏んでおかないと、アクセルペダルを踏まなくても自動車がゆっくり動き出すことである。","answer":"◯","explanation":"エンジンがかかっていてギアが「P（パーキング）」や「N（ニュートラル）」以外に入っている時、ブレーキを緩めるだけで車が動き出す現象です。"},
+{"id":60,"file":"3.md","text":"夕日の反射などによって方向指示器が見えにくい場合には、方向指示器の操作と併せて手による合図を行うと良い。","answer":"◯","explanation":"方向指示器が周囲から見えにくい状況では、安全のために手合図（ハンドサイン）を併用することが推奨されます。"},
+{"id":61,"file":"3.md","text":"AT二輪車はアクセルグリップを急激に回すと急発進する危険性がある。","answer":"◯","explanation":"オートマチック（AT）の二輪車はクラッチ操作がないため、アクセルを急に回すと急発進してしまい大変危険です。"},
+{"id":62,"file":"3.md","text":"追い越される車は、追い越しに十分な余地がない場合でも、あえて進路を譲る必要はない。","answer":"✕","explanation":"後続車が自分を追い越そうとしている時、十分な余地がない場合はできるだけ左に寄って進路を譲らなければなりません。"},
+{"id":63,"file":"3.md","text":"交通量の多いところでは、左側のドアから乗り降りすると良い。","answer":"◯","explanation":"右側のドア（車道側）からの乗り降りは、後方から来る他の車や自転車と接触する危険があるため、安全な左側（歩道側）から乗り降りします。"},
+{"id":64,"file":"3.md","text":"運転者が疲れている時、危険を判断するまでに時間がかかるので空走距離が長くなる。","answer":"◯","explanation":"疲労時は反応速度が遅れるため、危険を感じてからブレーキを踏み、実際に効き始めるまでの「空走距離」が長くなります。"},
+{"id":65,"file":"3.md","text":"交差点を左折する時は、車はあらかじめできるだけ道路の左端に寄り、交差点の側端に沿って徐行しなければならない。","answer":"◯","explanation":"バイクや自転車を巻き込まないように、あらかじめ左端に寄ってから徐行して左折します。"},
+{"id":66,"file":"3.md","text":"歩行者専用道路は車両の通行が禁止されているが、沿道に車庫を持つ車で警察署長の許可を受けていれば徐行して通行することができる。","answer":"◯","explanation":"原則通行禁止ですが、警察の許可を受けた車などは「特に注意して徐行」することで例外的に通行できます。"},
+{"id":67,"file":"3.md","text":"交差点以外の横断歩道、自転車横断帯、踏切もないところで警察官が手信号をしている時の停止位置は、その警察官の3m手前である。","answer":"✕","explanation":"停止位置は、その警察官の「1m手前」です。"},
+{"id":68,"file":"3.md","text":"一般原動機付自転車を運転する時に工事用ヘルメットをかぶって運転した。","answer":"✕","explanation":"バイクを運転する際は、工事用ではなく規格に適合した「乗車用ヘルメット」を正しくかぶらなければなりません。"},
+{"id":69,"file":"3.md","text":"本標識には、規制標識、指示標識、警戒標識、案内標識の4種類がある。","answer":"◯","explanation":"道路標識は「本標識」と「補助標識」に分かれ、本標識はこの4種類に分類されます。"},
+{"id":70,"file":"3.md","text":"時速50kmの最高速度が指定されている道路を、一般原動機付自転車で時速40kmで走行した。","answer":"✕","explanation":"一般原付の最高速度は法定で時速30kmです。標識で50km/hと指定されていても、原付は30km/hを超えて走ることはできません。"},
+{"id":71,"file":"3.md","text":"車の運転者は、止まっている通学通園バスのそばを通る時は徐行して安全を確かめなければならない。","answer":"◯","explanation":"子供が急に飛び出してくる危険があるため、必ず徐行して安全を確認します。"},
+{"id":72,"file":"3.md","text":"エンジンブレーキはフットブレーキが故障した時や緊急時に使用するので、下り坂では使用しない方が良い。","answer":"✕","explanation":"急な下り坂や長い下り坂では、フットブレーキの使いすぎによる故障（フェード現象やベーパーロック現象）を防ぐため、エンジンブレーキを「メイン」で使用します。"},
+{"id":73,"file":"3.md","text":"この標示（白い斜線のゼブラゾーン等）は立ち入り禁止部分を表している。","answer":"✕","explanation":"動画の図解で示されているのは「停止禁止部分」の標示です（警察署や消防署の前などにある四角い枠内に斜線が引かれたもの）。「立ち入り禁止部分」とは意味が異なります。"},
+{"id":74,"file":"3.md","text":"この標示（Uターンの矢印にバツ印）は転回禁止を示している。","answer":"◯","explanation":"標識だけでなく、道路上の標示でも転回（Uターン）禁止を示すものがあります。"},
+{"id":75,"file":"3.md","text":"原付免許で小型特殊自動車の運転をすることができる。","answer":"✕","explanation":"原付免許で運転できるのは一般原動機付自転車（と特定小型原動機付自転車）のみです。小型特殊自動車（トラクターなど）を運転するには、小型特殊免許や普通免許などが必要です。"},
+{"id":76,"file":"4.md","text":"運転免許の停止期間中に自動車を運転しても、免許の取り消しではないので無免許運転にはならない。","answer":"✕","explanation":"免許停止（免停）期間中の運転は、有効な免許がない状態での運転となるため「無免許運転」になります。"},
+{"id":77,"file":"4.md","text":"前の車を追い越す時は、前の車が右折のため道路の中央（一方通行の道路では右端）に寄って通行している場合を除き、その右側を通行しなければならない。","answer":"◯","explanation":"追い越しの原則は「右側」からです。ただし、前の車が右折のために中央や右端に寄っている場合に限り、その左側を通行して追い越します。"},
+{"id":78,"file":"4.md","text":"後ろから来る車が急ブレーキや急ハンドルで避けなければならない場合は、進路変更をしてはいけない。","answer":"◯","explanation":"進路変更（車線変更）をすることで、後続車に急ブレーキなどの危険な回避操作を強いる可能性がある場合は、進路変更を禁止されています。"},
+{"id":79,"file":"4.md","text":"盲導犬を連れた人が歩いている場合は、一時停止か徐行して安全に通行できるようにしなければならない。","answer":"◯","explanation":"盲導犬を連れた人、白い杖や黄色の杖を持った人、車椅子の人が歩いている場合は、一時停止か徐行をして安全に通行できるように配慮が必要です。"},
+{"id":80,"file":"4.md","text":"優先道路を通行している時でも、左右の見通しのきかない交差点では徐行しなければならない。","answer":"✕","explanation":"左右の見通しがきかない交差点は原則徐行ですが、「優先道路を通行している場合」は例外として徐行の義務はありません。"},
+{"id":81,"file":"4.md","text":"空走距離とは、運転者が危険を感じてからブレーキをかけ、ブレーキが実際に効き始めるまでの間に車が走る距離をいう。","answer":"◯","explanation":"停止距離は「空走距離」と「制動距離」を合わせたものです。空走距離は運転者の反応時間に依存し、体調や疲労によって長くなります。"},
+{"id":82,"file":"4.md","text":"一方通行の道路で右折する時は、あらかじめ道路の右端に寄り、交差点の中心の内側を徐行しなければならない。","answer":"◯","explanation":"一方通行では対向車が来ないため、道路の右端まで寄ってから右折を開始します。"},
+{"id":83,"file":"4.md","text":"環状交差点に入ろうとする時は、徐行するとともに環状交差点を通行する車や路面電車の通行を妨げてはならない。","answer":"◯","explanation":"ラウンドアバウト（環状交差点）では、中を走っている車両が優先です。進入する際は徐行し、優先車両の妨げにならないようにします。"},
+{"id":84,"file":"4.md","text":"道路に面した場所に出入りするために歩道や路側帯を横切る場合には、運転者はその直前で一時停止するとともに歩行者の通行を妨げないようにしなければならない。","answer":"◯","explanation":"歩行者がいてもいなくても、歩道や路側帯を横切る際はその直前で必ず一時停止が必要です。"},
+{"id":85,"file":"4.md","text":"夜間、交通整理中の警察官が灯火を横に振っている場合、灯火が振られている交通は黄色信号と同じ意味である。","answer":"✕","explanation":"灯火が横に振られている（並行する）交通は「青信号」と同じ意味です。対面する交通が「赤信号」となります。"},
+{"id":86,"file":"4.md","text":"交通整理が行われていない交差点では、道幅などに関係なく左方からの車の進行を妨げてはならない。","answer":"✕","explanation":"左方優先の原則はありますが、交差する道路の「道幅が明らかに広い」場合は、道幅の広い道路を走る車が優先されます。"},
+{"id":87,"file":"4.md","text":"前の車が普通自動車を追い越している時に、それを追い越すと二重追い越しとなり違反になる。","answer":"◯","explanation":"「自動車が自動車を追い越そうとしている」のをさらに追い越すのは禁止です。ただし、前の車が「原付」を追い越している場合を追い越すのは二重追い越しになりません。"},
+{"id":88,"file":"4.md","text":"片側が転落する恐れがある崖になっている道路で、安全に行き違うことができない時は、山側の車が一時停止して進路を譲らなくてはならない。","answer":"✕","explanation":"転落の危険がある「崖側」の車が、安全な場所に一時停止して道を譲ります。山側の車が優先です。"},
+{"id":89,"file":"4.md","text":"この標識（白地に赤の斜め線、車2台の絵）は、追い越し禁止を示している。","answer":"✕","explanation":"これは「追い越しのための右側部分はみ出し通行禁止」の標識です。右側にはみ出さなければ、追い越し自体は可能です。補助標識で「追い越し禁止」と書かれているものが、全面的な追い越し禁止を表します。"},
+{"id":90,"file":"4.md","text":"この標識（丸い赤枠に普通車の絵）は、普通自動車のみ通行ができないことを示している。","answer":"✕","explanation":"これは「二輪の自動車以外の自動車通行止め」の標識です。普通車だけでなく、大型、中型、準中型なども通行できません。二輪車（バイク）のみ通行可能です。"},
+{"id":91,"file":"4.md","text":"この標識（青い円に白い矢印、左下と直進）は、車が直進・左折することはできるが右折することができないことを示している。","answer":"◯","explanation":"指定方向外進行禁止の標識です。矢印が向いていない方向への進行は禁止されています。"},
+{"id":92,"file":"4.md","text":"運転免許の区分は、第1種免許、第2種免許、原付免許の3種類に分けられる。","answer":"✕","explanation":"免許の区分は「第1種運転免許」「第2種運転免許」「仮運転免許」の3種類です。"},
+{"id":93,"file":"4.md","text":"交差点とその前後30m以内は追い越しが禁止されている。","answer":"✕","explanation":"交差点、横断歩道、自転車横断帯、踏切などは、その「手前30m以内」が追い越し禁止です。「前後」ではありません。"},
+{"id":94,"file":"4.md","text":"横断歩道に近づいた時、横断する歩行者がいないことが明らかな場合は、そのままの速度で進行できる。","answer":"◯","explanation":"歩行者がいないことが確実であれば減速の義務はありません。ただし、いるかいないか不明な場合は停止できる速度まで落とす必要があります。"},
+{"id":95,"file":"4.md","text":"ブレーキをかける時は、最初はできるだけ強くかけた方が良い。","answer":"✕","explanation":"最初は軽くかけ、徐々に必要な強さまで踏み込んでいきます。急ブレーキを避けるためです。"},
+{"id":96,"file":"4.md","text":"交差点やその付近以外の場所で緊急自動車が近づいてきた時は、道路の左側に寄って進路を譲る。","answer":"◯","explanation":"交差点付近以外では、原則として左に寄るだけでよく、一時停止の義務まではありません（交差点付近では一時停止が必要です）。"},
+{"id":97,"file":"4.md","text":"警察官が交差点で両腕を垂直に上げる手信号をしている時、身体の正面に対面する車は進行してはならない。","answer":"◯","explanation":"腕を垂直に上げている場合、警察官に対面する交通は「赤信号」と同じ意味になります。"},
+{"id":98,"file":"4.md","text":"路線バス優先通行帯を通行中、後方から通学通園バスが接近してきたが、路線バスではないのでそのまま進行した。","answer":"✕","explanation":"通学通園バスも優先の対象に含まれます。接近してきた場合は、速やかに通行帯から出るか、出られなくなる恐れがある場合は最初から入ってはいけません。"},
+{"id":99,"file":"4.md","text":"道路の曲がり角付近で見通しの良いところでは、徐行しなくても良い。","answer":"✕","explanation":"道路の曲がり角付近は、見通しの良し悪しに関わらず「必ず徐行」しなければならない場所です。"},
+{"id":100,"file":"4.md","text":"乗客の乗り降りのために停留所で止まっている路面電車に追いついたが、安全地帯があったので徐行して進行した。","answer":"◯","explanation":"路面電車が停止している時、安全地帯があれば、乗り降りする人がいてもいなくても徐行して側方を通過できます。"},
+{"id":101,"file":"5.md","text":"普通自動二輪免許を受けていれば、小型特殊自動車を運転することができる。","answer":"◯","explanation":"二輪免許（普通二輪、大型二輪）を持っていれば、原動機付自転車と小型特殊自動車を運転することができます。"},
+{"id":102,"file":"5.md","text":"追い越しをする時は、前の車との車間距離をできるだけ詰めてその直近から追い越した方が良い。","answer":"✕","explanation":"追い越しをする際は、前の車の死角に入らないよう、また前方状況を確認できるよう、車間距離を十分にあけてから進路変更を行います。"},
+{"id":103,"file":"5.md","text":"対向車と行き違う時は、安全な間隔を保つだけでなく、近くの歩行者や自転車との間にも安全な間隔を取らなければならない。","answer":"◯","explanation":"対向車に気を取られるだけでなく、周囲の歩行者や自転車の安全にも十分に配慮する必要があります。"},
+{"id":104,"file":"5.md","text":"警音器を必要以上に鳴らすことは、騒音になるだけでなく相手の感情を刺激しトラブルを起こす原因にもなる。","answer":"◯","explanation":"クラクションは「警笛鳴らせ」の標識がある場所や、危険を防止するためやむを得ない場合を除き、鳴らしてはいけません。"},
+{"id":105,"file":"5.md","text":"追い抜きとは、車が進路を変えずに進行中の前の車の前方に出ることである。","answer":"◯","explanation":"「追い越し」は進路を変えて（車線変更をして）前に出る行為ですが、「追い抜き」は進路を変えずに横を通り過ぎて前に出る行為を指します。"},
+{"id":106,"file":"5.md","text":"上り坂の頂上付近は追い越しが禁止されているが、勾配の急な下り坂は禁止されていない。","answer":"✕","explanation":"追い越し禁止場所には「上り坂の頂上付近」だけでなく、「勾配の急な下り坂」も含まれます。"},
+{"id":107,"file":"5.md","text":"運転免許の停止期間や仮停止期間中に自動車を運転すると、無免許運転になる。","answer":"◯","explanation":"免許停止中や仮停止中は免許の効力がないため、運転すると無免許運転として処罰されます。"},
+{"id":108,"file":"5.md","text":"シートベルトは、エアバッグが備えられている車に乗る場合は締めなくても良い。","answer":"✕","explanation":"エアバッグはシートベルトを着用していることを前提に設計されています。必ずシートベルトを着用しなければなりません。"},
+{"id":109,"file":"5.md","text":"路面電車を追い越す時は、原則その左側を通行しなければならない。","answer":"◯","explanation":"自動車の追い越しは原則「右側」ですが、路面電車の追い越しは原則「左側」を通行します。例外としてレールが道路の左端にある場合は右側を通行します。"},
+{"id":110,"file":"5.md","text":"車が停止する時の合図の時期は、停止しようとする時である。","answer":"◯","explanation":"「停止」「徐行」「後退」の合図は、その行為を「しようとする時」に行います（ブレーキランプやバックランプで合図します）。"},
+{"id":111,"file":"5.md","text":"雨で路面が濡れている時や重い荷物を積んでいる場合は、制動距離が長くなる。","answer":"◯","explanation":"ブレーキが効き始めてから停止するまでの「制動距離」は、路面の状態（濡れている、凍結している）や車の重さによって長くなります。"},
+{"id":112,"file":"5.md","text":"交差点やその付近を通行中、緊急自動車が近づいてきたので、その場に直ちに停止した。","answer":"✕","explanation":"交差点やその付近では、「交差点を避けて」道路の左側に寄り、一時停止しなければなりません。その場に停止すると緊急自動車の妨げになります。"},
+{"id":113,"file":"5.md","text":"交通違反や交通事故を起こすと、その内容に応じて刑事上の責任、行政上の責任、民事上の責任を負うことになる。","answer":"◯","explanation":"罰金や懲役などの「刑事上」、免許停止や取り消しなどの「行政上」、損害賠償などの「民事上」の3つの責任が発生します。"},
+{"id":114,"file":"5.md","text":"信号機のある交差点で停止線がある場合の停止位置は、停止線の直前である。","answer":"◯","explanation":"停止線がある場合は、その線を越えない直前で停止しなければなりません。"},
+{"id":115,"file":"5.md","text":"停留所で止まっている路線バスが発進の合図をした時は、後方の車はその発進を妨げてはいけない。","answer":"◯","explanation":"路線バスなどが発進の合図（ウィンカー）を出した時は、急ブレーキで避けなければならないような場合を除き、進路を譲らなければなりません。"},
+{"id":116,"file":"5.md","text":"普通免許を受けて1年以上経過していても、普通自動二輪免許を取得して1年を経過していなければ、普通自動二輪車については初心運転者期間中となる。","answer":"◯","explanation":"初心運転者期間（取得から1年間）は、免許の種類ごとに計算されます。普通免許歴が長くても、二輪免許が新規であれば二輪車に乗る時は初心者扱いとなります。"},
+{"id":117,"file":"5.md","text":"この標識（丸い赤枠に「3.3m」と上下の矢印）は、高さが地上から3.3mを超える車（積載した荷物の高さをふくむ）は通行できないことを示している。","answer":"◯","explanation":"高さ制限の標識です。車体だけでなく、積んでいる荷物も含めた全体の高さが制限の対象となります。"},
+{"id":118,"file":"5.md","text":"普通免許で最大積載量が2tの貨物車を運転することができる。","answer":"✕","explanation":"普通免許で運転できるのは、最大積載量が「2t未満」の車です。2tちょうどの車は準中型免許以上が必要になります。"},
+{"id":119,"file":"5.md","text":"右折や左折をする時は、右折や左折をしようとする約3秒前に合図をしなければならない。","answer":"✕","explanation":"右折や左折の合図は「約30m手前」です。「約3秒前」は進路変更（車線変更）をする時の合図の時期です。"},
+{"id":120,"file":"5.md","text":"オートマチック車は、エンジン始動直後やエアコン作動時にエンジンの回転数が高くなり、急発進する危険性がある。","answer":"◯","explanation":"このような状態の時はクリープ現象が強くなるため、ブレーキペダルをしっかり踏んでおく必要があります。"},
+{"id":121,"file":"5.md","text":"後退する時の合図の時期は、後退しようとする3秒前である。","answer":"✕","explanation":"後退（バック）の合図の時期は「後退しようとする時」です。"},
+{"id":122,"file":"5.md","text":"徐行とは、車がすぐに停止できるような速度で、時速10km以下の速度のことを言う。","answer":"◯","explanation":"徐行は「すぐに停止できる速度（目安として時速10km以下）」を指します。"},
+{"id":123,"file":"5.md","text":"交通整理が行われていない同じ道幅の交差点に入ろうとした時、右方から路面電車が接近してきた時にはそのまま進行することができる。","answer":"✕","explanation":"交通整理が行われていない交差点において、道幅が同じ場合は「路面電車」が優先されます。"},
+{"id":124,"file":"5.md","text":"一方通行の道路で緊急自動車に進路を譲る時は、必ず道路の右側に寄せなければならない。","answer":"✕","explanation":"一方通行の道路であっても原則は「左側」に寄せます。例外として、左側に寄せるとかえって緊急自動車の妨げになる場合のみ右側に寄せます。"},
+{"id":125,"file":"5.md","text":"警戒標識とは、道路上の危険や注意しなければならない状況を前もって知らせて注意を促すものである。","answer":"◯","explanation":"黄色に黒で図柄が描かれたひし形の標識（踏切あり、学校ありなど）がこれに該当します。"},
+{"id":126,"file":"6.md","text":"車両通行帯が2つの場合で交通が混雑している時には、なるべく流れの良い通行帯を選んで走行するようにする。","answer":"✕","explanation":"2車線道路の場合は、混雑状況に関わらず原則として「左側」の通行帯を通行しなければなりません。右側は追い越しや右折などのために空けておきます。"},
+{"id":127,"file":"6.md","text":"青色の灯火の右向きの矢印信号は、全ての右折が進むことができる。","answer":"✕","explanation":"右向きの矢印信号では、自動車や原付（小回り右折）は右折できますが、「特定小型原動機付自転車（電動キックボードなど）」、「二段階右折をする一般原動機付自転車」、「軽車両（自転車など）」は進行することができません。"},
+{"id":128,"file":"6.md","text":"踏切内では、発進した時の低速ギアのまま中央を一気に通過するのが良い。","answer":"◯","explanation":"マニュアル（MT）車の場合、踏切内でエンスト（エンジンストップ）するのを防ぐため、途中でギアチェンジを行わず、低速ギアのまま通過します。"},
+{"id":129,"file":"6.md","text":"歩行者や特定小型原動機付自転車、自転車のそばを通る時は、安全な間隔をあけるか徐行しなければならない。","answer":"◯","explanation":"歩行者だけでなく、特定小型原付や自転車の側方を通過する際にも、安全な間隔の確保または徐行が義務付けられています。"},
+{"id":130,"file":"6.md","text":"大型免許を受けていれば、大型特殊自動車を運転することができる。","answer":"✕","explanation":"大型特殊自動車（ショベルカーやクレーン車など）を運転するには、専用の「大型特殊免許」が必要です。"},
+{"id":131,"file":"6.md","text":"この標識（青い四角に右折の矢印が2段階で描かれている）がある交差点では、一般原動機付自転車は小回りの方法によって右折しなければならない。","answer":"✕","explanation":"この標識は「原動機付自転車の右折方法（二段階）」を示しています。この標識がある場合は、必ず二段階右折をしなければなりません。"},
+{"id":132,"file":"6.md","text":"この標識（黄色いひし形にY字の黒線）は、この先の道路が合流交通になっていることを示している。","answer":"✕","explanation":"これは「Y形交差点あり」の警戒標識です。合流交通の標識は、斜めから合流してくる別の図形になります。"},
+{"id":133,"file":"6.md","text":"仮免許による運転練習をする時は、車の前と後ろの定められた位置に仮免許練習標識をつけなければならない。","answer":"◯","explanation":"路上練習をする際は、周囲に練習中であることを知らせるため、地上0.4m以上1.2m以下の見やすい位置（前後）に標識（仮免プレート）を付ける義務があります。"},
+{"id":134,"file":"6.md","text":"車は他の車に追い越される時は、追い越しが終わるまで速度を上げてはいけない。","answer":"◯","explanation":"追い越される際に速度を上げると、追い越しが完了せず並走状態になり危険なため、速度を上げてはいけません。"},
+{"id":135,"file":"6.md","text":"進路変更する時は、まず方向指示器で合図をし、それから安全を確かめると良い。","answer":"✕","explanation":"順序が逆です。ルームミラーや目視で「まず安全を確認」し、その後に方向指示器で合図を出します。"},
+{"id":136,"file":"6.md","text":"子供が1人で歩いている場合には、運転者は一時停止か徐行して子供が安全に通れるようにしなければならない。","answer":"◯","explanation":"予測不能な動きをする可能性があるため、保護者のいない子供のそばを通る時は一時停止か徐行の義務があります。"},
+{"id":137,"file":"6.md","text":"横断歩道の手前30m以内の場所は、追い越しと追い抜きが禁止されている。","answer":"◯","explanation":"横断歩道および自転車横断帯とその手前30m以内は、死角からの歩行者等の飛び出しに対応するため、追い越しだけでなく「追い抜き」も禁止されています。"},
+{"id":138,"file":"6.md","text":"ブレーキをかける時は、最初は軽くかけ、ブレーキランプを数回点滅させた後、停止位置に合わせるようにブレーキペダルを徐々に踏み込んでいくと良い。","answer":"◯","explanation":"ポンピングブレーキを活用して後続車に合図を送りつつ、スムーズに停止するための正しいブレーキ操作です。"},
+{"id":139,"file":"6.md","text":"車は、交通整理の行われていない道幅が同じような道路の交差点では、左方から進行してくる車の進行を妨げてはいけない。","answer":"◯","explanation":"信号機がなく道幅が同じ交差点では、「左方優先」の原則に従います。"},
+{"id":140,"file":"6.md","text":"環状交差点を左折しようとする時は、あらかじめできるだけ道路の左端に寄り、環状交差点の側端に沿って徐行しながら通行しなければならない。","answer":"◯","explanation":"環状交差点(ラウンドアバウト)から左折して出る際の正しい通行方法です。"},
+{"id":141,"file":"6.md","text":"車は左折や右折をする場合でも、軌道敷内を横切ることができない。","answer":"✕","explanation":"車は原則として軌道敷内を通行できませんが、右左折や横断、転回をするために横切ることは例外として認められています。"},
+{"id":142,"file":"6.md","text":"同一方向に3つ以上の車両通行帯がある時は、最も右側の車両通行帯は追い越しのためにあけておき、速度が遅い車が左側、速度が早くなるにつれて順次右側寄りの車両通行帯を通行する。","answer":"◯","explanation":"3車線以上の道路における基本的な通行帯の選び方です。"},
+{"id":143,"file":"6.md","text":"交差点で右折する時は、あらかじめできるだけ道路の中央に寄り、交差点の中心のすぐ内側を徐行して通行しなければならない。","answer":"◯","explanation":"自動車の一般的な右折方法です。（一方通行の道路からの右折は右端に寄ります）"},
+{"id":144,"file":"6.md","text":"安全地帯のそばを通る時、歩行者がいる時は徐行しなければならないが、いない時は徐行しなくて良い。","answer":"◯","explanation":"安全地帯に人がいる場合は保護のために徐行が必要ですが、誰もいないことが確認できればそのままの速度で通過できます。"},
+{"id":145,"file":"6.md","text":"道路の曲がり角付近では、自動車や一般原動機付自転車を追い越してはならない。","answer":"◯","explanation":"見通しが悪く危険なため、追い越し禁止場所に指定されています。"},
+{"id":146,"file":"6.md","text":"追い越しのための右側部分はみ出し通行禁止の標識があるところでは、道路の右側部分にはみ出さなければ追い越すことができる。","answer":"◯","explanation":"はみ出すことのみを禁止している標識（白地に赤の斜め線のみ）なので、車線が広い場合など、左側部分の範囲内で追い越すことは可能です。"},
+{"id":147,"file":"6.md","text":"この標識（黄色いひし形で、右側の線が絞られている）は、この先の道路の道幅が狭くなっていることを示している。","answer":"✕","explanation":"この標識は「車線数減少」を示しています。道幅自体が狭くなることを示す「幅員減少」の標識とは異なります。"},
+{"id":148,"file":"6.md","text":"この標識（青い円に右折の矢印、それに赤の斜め線）は、右折禁止を示している。","answer":"✕","explanation":"これは「車両横断禁止」の標識です。道路の右側にある施設等へ入るための右折横断を禁止するもので、交差点での右折禁止（指定方向外進行禁止）とは異なります。"},
+{"id":149,"file":"6.md","text":"この標示（黄色い実線の枠内に黄色の斜線）のあるところでは、車は入ってはいけない。","answer":"◯","explanation":"これは「立ち入り禁止部分」の標示です。危険防止などのため、車はこの中に入ってはいけません。"},
+{"id":150,"file":"6.md","text":"最後まで頑張ったあなたは仮免の学科試験に合格することができる。","answer":"◯","explanation":"動画の締めくくりとしての応援メッセージです。"}
+]
+</script>
+
+<script>
+"use strict";
+
+const QUESTIONS = JSON.parse(document.getElementById("qdata").textContent);
+
+const KEY = {
+  wrong: "karimen.wrong",
+  bm:    "karimen.bookmarks",
+  hist:  "karimen.history",
+  theme: "karimen.theme",
+};
+
+const lsGet = (k, fallback) => {
+  try { const v = localStorage.getItem(k); return v == null ? fallback : JSON.parse(v); }
+  catch (e) { return fallback; }
+};
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+const STATE = {
+  view: "home",
+  session: null, // { ids, idx, correct, mode, answers:Map<id,bool>, startMs, range, count }
+};
+
+// ---------- Theme ----------
+function applyTheme(t) {
+  document.body.setAttribute("data-theme", t);
+  lsSet(KEY.theme, t);
+}
+(function initTheme() {
+  const saved = lsGet(KEY.theme, null);
+  if (saved) { applyTheme(saved); return; }
+  const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  applyTheme(prefersDark ? "dark" : "light");
+})();
+document.getElementById("themeBtn").addEventListener("click", () => {
+  applyTheme(document.body.getAttribute("data-theme") === "dark" ? "light" : "dark");
+});
+
+// ---------- Storage helpers ----------
+function getWrong() { return new Set(lsGet(KEY.wrong, [])); }
+function setWrong(set) { lsSet(KEY.wrong, [...set].sort((a,b)=>a-b)); }
+function addWrong(id) { const s = getWrong(); s.add(id); setWrong(s); }
+function removeWrong(id) { const s = getWrong(); s.delete(id); setWrong(s); }
+
+function getBm() { return new Set(lsGet(KEY.bm, [])); }
+function setBm(set) { lsSet(KEY.bm, [...set].sort((a,b)=>a-b)); }
+function toggleBm(id) {
+  const s = getBm();
+  if (s.has(id)) s.delete(id); else s.add(id);
+  setBm(s);
+  return s.has(id);
+}
+
+function getHistory() { return lsGet(KEY.hist, []); }
+function pushHistory(entry) {
+  const arr = getHistory();
+  arr.unshift(entry);
+  arr.splice(10);
+  lsSet(KEY.hist, arr);
+}
+
+// ---------- Range ----------
+function idsInRange(range) {
+  if (range === "all") return QUESTIONS.map(q => q.id);
+  if (range === "wrong") return [...getWrong()].filter(id => QUESTIONS.some(q => q.id === id));
+  if (range === "bookmark") return [...getBm()].filter(id => QUESTIONS.some(q => q.id === id));
+  const m = /^(\d+)-(\d+)$/.exec(range);
+  if (m) {
+    const lo = +m[1], hi = +m[2];
+    return QUESTIONS.filter(q => q.id >= lo && q.id <= hi).map(q => q.id);
+  }
+  return [];
+}
+
+// ---------- View switching ----------
+function show(view) {
+  STATE.view = view;
+  for (const id of ["home", "quiz", "result", "list"]) {
+    document.getElementById("view-" + id).classList.toggle("hide", id !== view);
+  }
+  window.scrollTo(0, 0);
+}
+
+// ---------- Home ----------
+function refreshHomeStats() {
+  const w = getWrong().size;
+  const b = getBm().size;
+  document.getElementById("wrongCount").textContent = "間違い " + w + "問";
+  document.getElementById("bmCount").textContent = "★ " + b + "問";
+
+  const hist = getHistory();
+  const ul = document.getElementById("historyList");
+  ul.innerHTML = "";
+  if (!hist.length) {
+    const li = document.createElement("li");
+    li.className = "muted";
+    li.textContent = "まだ履歴がありません。";
+    ul.appendChild(li);
+  } else {
+    for (const h of hist) {
+      const li = document.createElement("li");
+      const date = new Date(h.date);
+      const ds = date.toLocaleString("ja-JP", { month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit" });
+      const rate = h.total ? Math.round(100 * h.correct / h.total) : 0;
+      li.textContent = ds + "　" + h.correct + "/" + h.total + "　正答率 " + rate + "%　" + formatTime(h.durationSec) + "　[" + (h.label||"") + "]";
+      ul.appendChild(li);
+    }
+  }
+}
+function formatTime(sec) {
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m + ":" + String(s).padStart(2, "0");
+}
+
+document.getElementById("startBtn").addEventListener("click", () => {
+  const range = document.getElementById("rangeSel").value;
+  const count = +document.getElementById("countSel").value;
+  startSession(range, count);
+});
+document.getElementById("listBtn").addEventListener("click", () => {
+  show("list");
+  renderList();
+});
+document.getElementById("resetWrongBtn").addEventListener("click", () => {
+  if (confirm("間違えた問題リストをリセットします。よろしいですか？")) {
+    lsSet(KEY.wrong, []); refreshHomeStats();
+  }
+});
+document.getElementById("resetBmBtn").addEventListener("click", () => {
+  if (confirm("ブックマークをリセットします。よろしいですか？")) {
+    lsSet(KEY.bm, []); refreshHomeStats();
+  }
+});
+document.getElementById("resetHistBtn").addEventListener("click", () => {
+  if (confirm("履歴を消します。よろしいですか？")) {
+    lsSet(KEY.hist, []); refreshHomeStats();
+  }
+});
+document.getElementById("resetAllBtn").addEventListener("click", () => {
+  if (confirm("間違い・ブックマーク・履歴をすべて消去します。よろしいですか？")) {
+    lsSet(KEY.wrong, []); lsSet(KEY.bm, []); lsSet(KEY.hist, []);
+    refreshHomeStats();
+  }
+});
+
+// ---------- Quiz session ----------
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startSession(range, count, opts={}) {
+  const baseIds = idsInRange(range);
+  if (!baseIds.length) {
+    alert(
+      range === "wrong" ? "間違えた問題はまだありません。" :
+      range === "bookmark" ? "ブックマークされた問題がありません。" :
+      "対象の問題がありません。"
+    );
+    return;
+  }
+  const ids = shuffle(baseIds).slice(0, count);
+  STATE.session = {
+    ids, idx: 0, correct: 0,
+    mode: range, range, count,
+    answers: new Map(),
+    startMs: Date.now(),
+    label: opts.label || labelFor(range, ids.length),
+  };
+  show("quiz");
+  renderQuestion();
+}
+function labelFor(range, n) {
+  const map = { all:"全問", wrong:"復習", bookmark:"★", "1-25":"1-25", "26-50":"26-50", "51-75":"51-75", "76-100":"76-100", "101-125":"101-125", "126-150":"126-150" };
+  return (map[range] || range) + " " + n + "問";
+}
+
+function renderQuestion() {
+  const s = STATE.session;
+  const q = QUESTIONS.find(x => x.id === s.ids[s.idx]);
+  const total = s.ids.length;
+  const rate = s.idx === 0 ? 0 : Math.round(100 * s.correct / s.idx);
+  document.getElementById("progressText").textContent = (s.idx + 1) + " / " + total + "　正答率 " + rate + "%";
+  document.getElementById("progressMode").textContent = s.label;
+  document.getElementById("progressBar").style.width = (s.idx / total * 100) + "%";
+
+  document.getElementById("qMeta").textContent = "出典: " + q.file + " / 第" + q.id + "問";
+  document.getElementById("qText").textContent = q.text;
+
+  document.getElementById("verdict").classList.remove("show", "ok", "ng");
+  document.getElementById("ansMaru").disabled = false;
+  document.getElementById("ansBatsu").disabled = false;
+  document.getElementById("nextBtn").classList.add("hide");
+}
+
+function answer(choice) {
+  const s = STATE.session;
+  if (!s) return;
+  const q = QUESTIONS.find(x => x.id === s.ids[s.idx]);
+  if (s.answers.has(q.id)) return;
+  const correct = choice === q.answer;
+  s.answers.set(q.id, correct);
+  if (correct) {
+    s.correct++;
+    if (s.mode === "wrong") removeWrong(q.id);
+  } else {
+    addWrong(q.id);
+  }
+  document.getElementById("ansMaru").disabled = true;
+  document.getElementById("ansBatsu").disabled = true;
+  const v = document.getElementById("verdict");
+  v.classList.add("show", correct ? "ok" : "ng");
+  document.getElementById("verdictTitle").textContent = correct ? "正解！" : ("不正解… 正答は " + q.answer);
+  document.getElementById("verdictExp").textContent = q.explanation;
+  const bmBtn = document.getElementById("bmInQuiz");
+  const isBm = getBm().has(q.id);
+  bmBtn.textContent = (isBm ? "★ ブックマーク中" : "☆ ブックマーク");
+  bmBtn.classList.toggle("on", isBm);
+  bmBtn.onclick = () => {
+    const on = toggleBm(q.id);
+    bmBtn.textContent = on ? "★ ブックマーク中" : "☆ ブックマーク";
+    bmBtn.classList.toggle("on", on);
+  };
+  document.getElementById("nextBtn").classList.remove("hide");
+
+  document.getElementById("progressText").textContent = (s.idx + 1) + " / " + s.ids.length + "　正答率 " + Math.round(100 * s.correct / (s.idx + 1)) + "%";
+}
+
+function nextQuestion() {
+  const s = STATE.session;
+  if (!s) return;
+  if (!s.answers.has(s.ids[s.idx])) return;
+  s.idx++;
+  if (s.idx >= s.ids.length) {
+    finishSession();
+  } else {
+    renderQuestion();
+  }
+}
+
+function finishSession() {
+  const s = STATE.session;
+  const total = s.ids.length;
+  const rate = total ? Math.round(100 * s.correct / total) : 0;
+  const durationSec = Math.round((Date.now() - s.startMs) / 1000);
+  pushHistory({ date: Date.now(), correct: s.correct, total, durationSec, label: s.label });
+
+  document.getElementById("rCorrect").textContent = s.correct + " / " + total;
+  document.getElementById("rRate").textContent = rate + "%";
+  document.getElementById("rTime").textContent = formatTime(durationSec);
+
+  const wrongIds = s.ids.filter(id => s.answers.get(id) === false);
+  document.getElementById("rWrongN").textContent = wrongIds.length;
+  const list = document.getElementById("rWrongList");
+  list.innerHTML = "";
+  if (!wrongIds.length) {
+    const p = document.createElement("p");
+    p.className = "muted";
+    p.textContent = "全問正解！🎉";
+    list.appendChild(p);
+  } else {
+    for (const id of wrongIds) {
+      list.appendChild(renderQItem(QUESTIONS.find(x => x.id === id), { showSrc: true }));
+    }
+  }
+  // store for retry
+  STATE.lastFinished = { wrongIds, range: s.range, count: s.count };
+  show("result");
+  refreshHomeStats();
+}
+
+document.getElementById("ansMaru").addEventListener("click", () => answer("◯"));
+document.getElementById("ansBatsu").addEventListener("click", () => answer("✕"));
+document.getElementById("nextBtn").addEventListener("click", nextQuestion);
+document.getElementById("quitBtn").addEventListener("click", () => {
+  if (confirm("中断してホームに戻りますか？")) {
+    STATE.session = null;
+    show("home");
+    refreshHomeStats();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (STATE.view !== "quiz") return;
+  if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA")) return;
+  const s = STATE.session;
+  if (!s) return;
+  const answered = s.answers.has(s.ids[s.idx]);
+  if (!answered) {
+    if (e.key === "ArrowLeft" || e.key === "1" || e.key.toLowerCase() === "o") { e.preventDefault(); answer("◯"); }
+    else if (e.key === "ArrowRight" || e.key === "2" || e.key.toLowerCase() === "x") { e.preventDefault(); answer("✕"); }
+  } else {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nextQuestion(); }
+  }
+});
+
+// ---------- Results ----------
+document.getElementById("homeBtn").addEventListener("click", () => { show("home"); refreshHomeStats(); });
+document.getElementById("retryWrongBtn").addEventListener("click", () => {
+  const ids = STATE.lastFinished ? STATE.lastFinished.wrongIds : [];
+  if (!ids.length) { alert("間違えた問題はありません。"); return; }
+  startSessionFromIds(ids, "今回の間違い " + ids.length + "問");
+});
+document.getElementById("retrySameBtn").addEventListener("click", () => {
+  const f = STATE.lastFinished;
+  if (!f) return;
+  startSession(f.range, f.count);
+});
+function startSessionFromIds(ids, label) {
+  STATE.session = {
+    ids: shuffle(ids), idx: 0, correct: 0,
+    mode: "custom", range: "custom", count: ids.length,
+    answers: new Map(), startMs: Date.now(),
+    label,
+  };
+  show("quiz");
+  renderQuestion();
+}
+
+// ---------- List view ----------
+function renderQItem(q, { showSrc = true } = {}) {
+  const div = document.createElement("article");
+  div.className = "qitem";
+  div.id = "q" + q.id;
+
+  const head = document.createElement("header");
+  const num = document.createElement("span");
+  num.className = "num";
+  num.textContent = "第" + q.id + "問";
+  head.appendChild(num);
+
+  if (showSrc) {
+    const src = document.createElement("span");
+    src.className = "src";
+    src.textContent = "(" + q.file + ")";
+    head.appendChild(src);
+  }
+
+  const ans = document.createElement("span");
+  ans.className = "ans " + (q.answer === "◯" ? "maru" : "batsu");
+  ans.textContent = q.answer;
+  head.appendChild(ans);
+
+  const bm = document.createElement("button");
+  bm.type = "button";
+  bm.className = "bm-btn";
+  const isBm = getBm().has(q.id);
+  bm.classList.toggle("on", isBm);
+  bm.textContent = isBm ? "★" : "☆";
+  bm.title = "ブックマーク";
+  bm.addEventListener("click", () => {
+    const on = toggleBm(q.id);
+    bm.classList.toggle("on", on);
+    bm.textContent = on ? "★" : "☆";
+  });
+  head.appendChild(bm);
+
+  div.appendChild(head);
+
+  const body = document.createElement("div");
+  body.className = "body";
+  body.textContent = q.text;
+  div.appendChild(body);
+
+  const exp = document.createElement("div");
+  exp.className = "exp";
+  exp.textContent = q.explanation;
+  div.appendChild(exp);
+
+  return div;
+}
+
+function renderList() {
+  const range = document.getElementById("listRange").value;
+  const search = document.getElementById("listSearch").value.trim();
+  const hide = document.getElementById("hideAnsChk").checked;
+
+  const ids = new Set(idsInRange(range));
+  let list = QUESTIONS.filter(q => ids.has(q.id));
+  if (search) {
+    const s = search.toLowerCase();
+    list = list.filter(q =>
+      q.text.toLowerCase().includes(s) || q.explanation.toLowerCase().includes(s)
+    );
+  }
+
+  const body = document.getElementById("listBody");
+  body.classList.toggle("hide-answers", hide);
+  body.innerHTML = "";
+  for (const q of list) {
+    body.appendChild(renderQItem(q, { showSrc: true }));
+  }
+  document.getElementById("listCount").textContent = list.length + " 問を表示中";
+  // Honor hash anchor on first render
+  if (location.hash && /^#q\d+$/.test(location.hash)) {
+    const el = document.getElementById(location.hash.slice(1));
+    if (el) setTimeout(() => el.scrollIntoView({ block: "start" }), 0);
+  }
+}
+document.getElementById("listRange").addEventListener("change", renderList);
+document.getElementById("listSearch").addEventListener("input", renderList);
+document.getElementById("hideAnsChk").addEventListener("change", renderList);
+document.getElementById("listHomeBtn").addEventListener("click", () => { show("home"); refreshHomeStats(); });
+document.getElementById("printBtn").addEventListener("click", () => window.print());
+
+// ---------- Init ----------
+refreshHomeStats();
+show("home");
+</script>
+
+</body>
+</html>
